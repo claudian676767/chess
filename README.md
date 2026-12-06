@@ -39,7 +39,7 @@ White to move. Stockfish says (eval from White's side, + = White better):
 
 ## Phone page (no computer needed)
 
-`web/mobile.html` is a single page that does everything in the browser: board reading in JavaScript and Stockfish 10 compiled to JavaScript, loaded from jsDelivr. It's published as a Claude artifact, so it opens in the Claude app. Pick a screenshot from your photos and the best move appears. Calibration is saved in that browser.
+`web/mobile.html` is a single page that does everything in the browser. Tap in moves for both sides and it shows the best move after each one (undo/redo, move list, promotion, flip for Black), or set up a position or read a screenshot. It uses board reading in JavaScript and Stockfish 10 compiled to JavaScript, loaded from jsDelivr. It's published as a Claude artifact, so it opens in the Claude app. Pick a screenshot from your photos and the best move appears. Calibration is saved in that browser.
 
 To rebuild it after changing `web/mobile.src.html`:
 

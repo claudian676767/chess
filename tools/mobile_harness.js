@@ -51,7 +51,7 @@ const imgData = (p, file) => p.evaluate(async b64 => {
           const T = window.__T || null;
           let rows;
           if (T) rows = c.readBoard(img, box, T).rows; else { await c.readShot(img); return { fen: c.fen().split(' ')[0], ms: performance.now() - t0 }; }
-          c.S.sq.fill('.'); const fl = c.looksFlipped(rows);
+          c.S.g = null; c.S.sq.fill('.'); const fl = c.looksFlipped(rows);
           for (let r = 0; r < 8; r++) for (let q = 0; q < 8; q++) c.S.sq[(fl ? r : 7 - r) * 8 + (fl ? 7 - q : q)] = rows[r][q];
           return { fen: c.fen().split(' ')[0], ms: performance.now() - t0 };
         });
