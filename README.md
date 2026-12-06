@@ -37,6 +37,22 @@ White to move. Stockfish says (eval from White's side, + = White better):
    - macOS: `brew install stockfish`
    - Linux: `sudo apt install stockfish`
 
+## Website (easiest)
+
+```
+python -m chess_reader web
+```
+
+This opens http://127.0.0.1:8000 in your browser. Drop a screenshot on the page, paste one with Ctrl/⌘+V, or click to choose a file. You get:
+
+- the board it read, with an arrow on the best move
+- the top moves with evals and lines
+- buttons to switch whose turn it is, flip the board or open the position on lichess
+- an editable FEN to fix a misread square and re-analyse
+- calibration: upload a start-position screenshot from your site once
+
+The site runs only on your computer. To open it from your phone on the same Wi-Fi, start it with `--host 0.0.0.0` and visit `http://<your-computer's-IP>:8000`. Other options: `--port 8080`, `--engine PATH`, `--no-browser`.
+
 ## Calibrate once for your board (recommended)
 
 The built-in piece shapes are the classic lichess style (cburnett). Other sites and piece sets look different, so teach the tool your pieces once:

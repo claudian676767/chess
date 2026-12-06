@@ -220,12 +220,25 @@ def build_parser() -> argparse.ArgumentParser:
     common(c)
     c.add_argument("--out", help=f"where to save templates (default {USER_TEMPLATES})")
     c.set_defaults(func=cmd_calibrate)
+
+    w = sub.add_parser("web", help="start the website (upload screenshots in your browser)")
+    w.add_argument("--port", type=int, default=8000)
+    w.add_argument("--host", default="127.0.0.1",
+                   help="use 0.0.0.0 to open it from your phone on the same Wi-Fi")
+    w.add_argument("--engine", help="path to the Stockfish binary")
+    w.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
+    w.set_defaults(func=cmd_web)
     return p
+
+
+def cmd_web(args) -> None:
+    from .web import serve
+    serve(args.host, args.port, args.engine, open_browser=not args.no_browser)
 
 
 def main(argv=None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
-    if not argv or argv[0] not in ("analyze", "calibrate", "-h", "--help"):
+    if not argv or argv[0] not in ("analyze", "calibrate", "web", "-h", "--help"):
         argv.insert(0, "analyze")
     args = build_parser().parse_args(argv)
     args.func(args)

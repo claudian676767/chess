@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Screenshot Reader</title>
+<style>
+  :root {
+    --bg: #161512; --panel: #23211e; --panel2: #2c2a26; --line: #3a3733;
+    --text: #e8e6e3; --muted: #a09d98; --accent: #629924; --accent2: #7fbf3a;
+    --bad: #e5534b; --warn: #d9a400;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex;
+           align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  header span { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 20px;
+         padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .card + .card { margin-top: 16px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+       margin: 0 0 12px; font-weight: 600; }
+
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 26px 14px; text-align: center;
+          cursor: pointer; transition: border-color .15s, background .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); background: #1f2a16; }
+  #drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  #drop small { color: var(--muted); }
+  #preview { display: none; max-width: 100%; max-height: 220px; margin: 12px auto 0; border-radius: 6px; }
+
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-top: 14px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  select, input[type=text], input[type=number] {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 7px 8px; font: inherit; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 14px;
+           font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--accent2); }
+  button.ghost { background: var(--panel2); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
+  button.ghost:hover { border-color: var(--muted); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .row > * { flex: 0 0 auto; }
+
+  #result { min-height: 300px; }
+  .empty { color: var(--muted); text-align: center; padding: 70px 10px; }
+  .resgrid { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1050px) { .resgrid { grid-template-columns: 1fr; } }
+  #boardsvg svg { width: 100%; max-width: 440px; height: auto; display: block; border-radius: 4px; }
+  .best { background: #1f2a16; border: 1px solid #3c5a1f; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .best .who { color: var(--muted); font-size: 13px; }
+  .best .mv { font-size: 34px; font-weight: 700; letter-spacing: .01em; }
+  .best .ev { font-size: 15px; color: var(--accent2); margin-left: 8px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 7px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.mv { font-weight: 700; white-space: nowrap; }
+  td.ev { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+  td.ln { color: var(--muted); font-size: 13px; }
+  .msg { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; }
+  .msg.err { background: #3a1d1c; border: 1px solid #6b2b28; color: #ffb3ae; }
+  .msg.warn { background: #33290f; border: 1px solid #5d4b14; color: #f3d77a; }
+  .msg.ok { background: #1f2a16; border: 1px solid #3c5a1f; color: #bfe39a; }
+  .fenrow { display: flex; gap: 8px; margin-top: 12px; }
+  .fenrow input { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  a { color: var(--accent2); }
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--line);
+             border-top-color: var(--accent2); border-radius: 50%; animation: spin .8s linear infinite;
+             vertical-align: -4px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details summary { cursor: pointer; color: var(--muted); }
+  details p { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>♞ Chess Screenshot Reader</h1>
+  <span>Drop, paste or choose a screenshot and Stockfish finds the best move</span>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>Screenshot</h2>
+      <div id="drop" tabindex="0">
+        <strong>Drop a screenshot here</strong>
+        <small>or click to choose a file &middot; or press Ctrl/⌘+V to paste</small>
+        <img id="preview" alt="">
+      </div>
+      <input id="file" type="file" accept="image/*" hidden>
+
+      <div class="opts">
+        <div>
+          <label for="turn">To move</label>
+          <select id="turn">
+            <option value="auto">Side at the bottom</option>
+            <option value="w">White</option>
+            <option value="b">Black</option>
+          </select>
+        </div>
+        <div>
+          <label for="orient">At the bottom</label>
+          <select id="orient">
+            <option value="auto">Detect</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </div>
+        <div>
+          <label for="time">Think time (seconds)</label>
+          <input id="time" type="number" min="0.1" max="30" step="0.5" value="2">
+        </div>
+        <div>
+          <label for="lines">Moves to show</label>
+          <select id="lines"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+        </div>
+      </div>
+      <div class="row"><button id="go" disabled>Analyse</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Calibrate for your site</h2>
+      <div id="calstatus" class="msg warn" style="display:none"></div>
+      <details>
+        <summary>How and why</summary>
+        <p>Every site draws its pieces differently. Do this once: open a board in the
+          <b>starting position</b> with white at the bottom, take a screenshot, and upload it here.
+          Do it again if you change piece set.</p>
+      </details>
+      <div class="row">
+        <button id="calbtn" class="ghost">Upload start position…</button>
+        <button id="calreset" class="ghost" style="display:none">Remove calibration</button>
+      </div>
+      <input id="calfile" type="file" accept="image/*" hidden>
+      <div id="calmsg"></div>
+    </div>
+  </section>
+
+  <section class="card" id="result">
+    <h2>Result</h2>
+    <div id="out"><div class="empty">Your analysis will show up here.</div></div>
+  </section>
+</main>
+<p class="note">For puzzles, study and reviewing finished games. Don't use it during live games.</p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let currentImage = null;   // Blob of the last screenshot
+let lastResult = null;
+
+function opts(extra = {}) {
+  const p = new URLSearchParams({
+    turn: $("turn").value, orient: $("orient").value,
+    time: $("time").value || "2", lines: $("lines").value, ...extra,
+  });
+  return p.toString();
+}
+
+function setImage(blob) {
+  if (!blob || !blob.type.startsWith("image/")) return;
+  currentImage = blob;
+  const img = $("preview");
+  img.src = URL.createObjectURL(blob);
+  img.style.display = "block";
+  $("go").disabled = false;
+  analyse();
+}
+
+function busy(text) {
+  $("out").innerHTML = `<div class="empty"><span class="spinner"></span>${text}</div>`;
+  $("go").disabled = true;
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", body });
+  let data;
+  try { data = await r.json(); } catch { data = { error: `Server error (${r.status})` }; }
+  return data;
+}
+
+async function analyse() {
+  if (!currentImage) return;
+  busy("Reading the board and thinking…");
+  const data = await post("/api/analyze?" + opts(), currentImage);
+  $("go").disabled = false;
+  render(data);
+}
+
+async function analyseFen(fen, orient) {
+  busy("Thinking…");
+  const data = await post("/api/fen?" + opts({ fen, orient: orient || "white" }), null);
+  $("go").disabled = !currentImage;
+  render(data);
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render(d) {
+  lastResult = d;
+  if (!d.svg) {
+    $("out").innerHTML = `<div class="msg err">${esc(d.error || "Something went wrong.")}</div>`;
+    return;
+  }
+  const side = d.turn === "w" ? "White" : "Black";
+  let msgs = "";
+  if (d.error) msgs += `<div class="msg err">${esc(d.error)}</div>`;
+  if (d.gameover) msgs += `<div class="msg warn">${esc(d.gameover)}</div>`;
+  if (d.low_confidence && d.low_confidence.length)
+    msgs += `<div class="msg warn">Not sure about: ${d.low_confidence.map(esc).join(", ")}. Check those squares.</div>`;
+  if (d.calibrated === false && d.error)
+    msgs += `<div class="msg warn">Tip: calibrate for your site (left) so your pieces read correctly.</div>`;
+
+  let best = "", table = "";
+  if (d.moves && d.moves.length) {
+    const m = d.moves[0];
+    best = `<div class="best"><div class="who">${side} to move · best move</div>
+      <div><span class="mv">${esc(m.san)}</span><span class="ev">${esc(m.eval)}</span></div></div>`;
+    table = `<table>${d.moves.map((m, i) => `<tr>
+      <td class="mv">${i + 1}. ${esc(m.san)}</td><td class="ev">${esc(m.eval)}</td>
+      <td class="ln">${esc(m.line)}</td></tr>`).join("")}</table>
+      <p style="color:var(--muted);font-size:12px">Eval is from White's side (+ means White is better). Depth ${esc(d.moves[0].depth)}.</p>`;
+  }
+  const other = d.turn === "w" ? "Black" : "White";
+  const lichess = "https://lichess.org/analysis/" + d.fen.replace(/ /g, "_");
+  $("out").innerHTML = `${msgs}<div class="resgrid">
+      <div id="boardsvg">${d.svg}</div>
+      <div>${best}${table}
+        <div class="row">
+          <button class="ghost" id="swap">${other} to move instead</button>
+          <button class="ghost" id="flip">Flip board</button>
+          <a class="ghost" href="${lichess}" target="_blank" rel="noopener"
+             style="padding:9px 14px;border:1px solid var(--line);border-radius:6px;text-decoration:none;background:var(--panel2)">Open on lichess ↗</a>
+        </div>
+      </div></div>
+      <label style="margin-top:16px">FEN (edit to fix a misread square, then re-analyse)</label>
+      <div class="fenrow"><input type="text" id="fen" value="${esc(d.fen)}"><button id="refen">Re-analyse</button></div>`;
+  const orient = d.flipped ? "black" : "white";
+  $("swap").onclick = () => {
+    const parts = d.fen.split(" ");
+    parts[1] = d.turn === "w" ? "b" : "w";
+    parts[3] = "-";
+    analyseFen(parts.join(" "), orient);
+  };
+  $("flip").onclick = () => analyseFen(d.fen, d.flipped ? "white" : "black");
+  $("refen").onclick = () => analyseFen($("fen").value.trim(), orient);
+  $("fen").onkeydown = (e) => { if (e.key === "Enter") $("refen").click(); };
+}
+
+// --- input: click, drop, paste
+$("drop").onclick = () => $("file").click();
+$("drop").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("file").click(); };
+$("file").onchange = (e) => setImage(e.target.files[0]);
+["dragenter", "dragover"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => setImage(e.dataTransfer.files[0]));
+window.addEventListener("paste", e => {
+  if (e.target && e.target.id === "fen") return;
+  for (const item of e.clipboardData.items) {
+    if (item.type.startsWith("image/")) { setImage(item.getAsFile()); e.preventDefault(); return; }
+  }
+});
+$("go").onclick = analyse;
+
+// --- calibration
+async function refreshStatus() {
+  const s = await (await fetch("/api/status")).json();
+  const el = $("calstatus");
+  el.style.display = "block";
+  if (s.calibrated) {
+    el.className = "msg ok"; el.textContent = "Calibrated: using your saved pieces.";
+    $("calreset").style.display = "";
+  } else {
+    el.className = "msg warn"; el.textContent = "Not calibrated: using the built-in (lichess-style) pieces.";
+    $("calreset").style.display = "none";
+  }
+}
+$("calbtn").onclick = () => $("calfile").click();
+$("calfile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $("calmsg").innerHTML = `<div class="msg"><span class="spinner"></span>Learning your pieces…</div>`;
+  const d = await post("/api/calibrate", f);
+  $("calmsg").innerHTML = `<div class="msg ${d.ok ? "ok" : "err"}">${esc(d.message || d.error)}</div>`;
+  e.target.value = "";
+  refreshStatus();
+};
+$("calreset").onclick = async () => {
+  const d = await post("/api/reset", null);
+  $("calmsg").innerHTML = `<div class="msg ok">${esc(d.message)}</div>`;
+  refreshStatus();
+};
+refreshStatus();
+</script>
+</body>
+</html>
