@@ -27,7 +27,11 @@ START_ROWS = ["rnbqkbnr", "pppppppp", "........", "........",
 # Loading
 # --------------------------------------------------------------------------- #
 def load_image(path: str | Path) -> np.ndarray:
-    img = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    # imdecode(fromfile) instead of imread: works with non-ASCII paths on Windows
+    try:
+        img = cv2.imdecode(np.fromfile(str(path), np.uint8), cv2.IMREAD_COLOR)
+    except OSError:
+        img = None
     if img is None:
         raise ValueError(f"Could not read image: {path}")
     return img
@@ -181,19 +185,34 @@ def _background_color(sq: np.ndarray) -> np.ndarray:
     return np.median(border, axis=0)
 
 
-def square_features(sq: np.ndarray) -> SquareFeature:
+def board_colors(squares) -> list[np.ndarray]:
+    """The board's two square colours (median over each colour's squares)."""
+    cols = np.array([[_background_color(squares[r][c]) for c in range(8)] for r in range(8)])
+    parity = (np.indices((8, 8)).sum(axis=0) % 2).astype(bool)
+    return [np.median(cols[~parity], axis=0), np.median(cols[parity], axis=0)]
+
+
+def square_features(sq: np.ndarray, extra_bg=()) -> SquareFeature:
+    """extra_bg: other colours to treat as background (the board's two square
+    colours), which removes coordinate labels drawn in the opposite colour."""
     h, w = sq.shape[:2]
     inset = max(1, min(h, w) // 12)
-    inner = sq[inset:h - inset, inset:w - inset]
-    bg = _background_color(sq)
-    dist = np.linalg.norm(inner.astype(np.float32) - bg, axis=2)
-    fg = (dist > BG_DIST).astype(np.uint8)
+    inner = sq[inset:h - inset, inset:w - inset].astype(np.float32)
+    fg = np.ones(inner.shape[:2], bool)
+    for bg in (_background_color(sq), *extra_bg):
+        fg &= np.linalg.norm(inner - bg, axis=2) > BG_DIST
+    fg = fg.astype(np.uint8)
+    inner = inner.astype(np.uint8)
     fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
 
     # keep only reasonably large blobs (drops coordinate labels / dots)
     contours, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    area_min = 0.01 * fg.size
-    contours = [c for c in contours if cv2.contourArea(c) > area_min]
+    # Keep the piece, drop small separate blobs such as coordinate labels:
+    # tiny contours relative to the square or to the largest blob are dropped.
+    areas = [cv2.contourArea(c) for c in contours]
+    if areas:
+        area_min = max(0.005 * fg.size, 0.03 * max(areas))
+        contours = [c for c, a in zip(contours, areas) if a >= area_min]
     filled = np.zeros_like(fg)
     if contours:
         cv2.drawContours(filled, contours, -1, 1, thickness=cv2.FILLED)
@@ -253,6 +272,7 @@ class Templates:
 def build_templates_from_start(board: np.ndarray, flipped: bool = False) -> Templates:
     """Build templates from a cropped board image of the starting position."""
     squares = split_squares(board)
+    bgs = board_colors(squares)
     rows = START_ROWS if not flipped else [r[::-1] for r in START_ROWS[::-1]]
     acc: dict[str, list[SquareFeature]] = {p: [] for p in PIECES}
     for r in range(8):
@@ -260,7 +280,7 @@ def build_templates_from_start(board: np.ndarray, flipped: bool = False) -> Temp
             p = rows[r][c]
             if p == ".":
                 continue
-            f = square_features(squares[r][c])
+            f = square_features(squares[r][c], bgs)
             if f.empty:
                 raise ValueError(
                     f"Calibration failed: expected '{p}' at row {r}, col {c} but "
@@ -297,11 +317,12 @@ def classify_square(f: SquareFeature, t: Templates) -> tuple[str, float]:
 def classify_board(board: np.ndarray, t: Templates):
     """Return (rows, confidences) with rows as 8 strings, row 0 = top of image."""
     squares = split_squares(board)
+    bgs = board_colors(squares)
     rows, confs = [], []
     for r in range(8):
         row, crow = "", []
         for c in range(8):
-            p, conf = classify_square(square_features(squares[r][c]), t)
+            p, conf = classify_square(square_features(squares[r][c], bgs), t)
             row += p
             crow.append(conf)
         rows.append(row)

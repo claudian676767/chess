@@ -27,10 +27,11 @@ White to move. Stockfish says (eval from White's side, + = White better):
 
 ## Install
 
-1. Python 3.9 or newer, then:
+1. Python 3.9 or newer, then, from this folder:
    ```
    pip install -r requirements.txt
    ```
+   If that fails while building `chess`, run `pip install --upgrade pip setuptools wheel` first.
 2. Stockfish. The tool looks for it in this order: `--engine PATH`, the `STOCKFISH_PATH` environment variable, `stockfish` on your PATH, then the usual install folders.
    - Windows: download it from https://stockfishchess.org/download/ and use `--engine C:\path\to\stockfish.exe`, or set `STOCKFISH_PATH`.
    - macOS: `brew install stockfish`
@@ -51,6 +52,8 @@ The built-in piece shapes are the classic lichess style (cburnett). Other sites 
 If you later change piece set, calibrate again. If your start screenshot has black at the bottom, add `--black`.
 
 ## Analyse a position
+
+Run these from this folder (the one that has `chess_reader/` in it).
 
 ```
 python -m chess_reader shot.png                 # white to move if white is at the bottom
@@ -77,6 +80,12 @@ python -m chess_reader shot.png --depth 25
 - **Side to move.** Pass `--turn` when it's not the side at the bottom.
 - **Castling.** Assumed allowed whenever the king and rook are still on their starting squares.
 - **En passant.** Never assumed.
+
+### If it misreads squares
+
+- Calibrate again with a clean start-position screenshot from the same site and piece set.
+- Check the crop with `--debug board.png`, and pass `--crop` if the box is wrong.
+- Arrows, drawn circles and the move-preview dot can hide pieces. Clear them before taking the screenshot.
 
 If the board it read is not a legal position, it prints the board and FEN and stops instead of calling Stockfish. You can also paste the printed FEN into any analysis board to fix a square.
 

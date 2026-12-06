@@ -91,3 +91,17 @@ def test_flip_detection():
             _, got = recognise(render_board(b, size=480, flipped=flipped), t)
             right += got.board_fen() == b.board_fen()
     assert right >= 36, f"orientation right in {right}/40"
+
+
+def test_king_in_check_highlight():
+    t = vision.Templates.load(ROOT / "templates" / "default.npz")
+    checks = []
+    seed = 0
+    while len(checks) < 10:
+        b = random_position(random.Random(1000 + seed))
+        seed += 1
+        if b.is_check():
+            checks.append(b)
+    wrong = [b.fen() for b in checks
+             if recognise(render_board(b, size=480), t, flipped_hint=False)[1].board_fen() != b.board_fen()]
+    assert not wrong, wrong

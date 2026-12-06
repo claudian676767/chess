@@ -12,8 +12,9 @@ import numpy as np
 
 def render_board(board: chess.Board, size: int = 480, flipped: bool = False,
                  colors: dict | None = None, lastmove=None, coordinates: bool = False) -> np.ndarray:
+    check = board.king(board.turn) if board.is_check() else None
     svg = chess.svg.board(board, size=size, flipped=flipped, coordinates=coordinates,
-                          colors=colors or {}, lastmove=lastmove)
+                          colors=colors or {}, lastmove=lastmove, check=check)
     png = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
     arr = np.frombuffer(png, np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
@@ -41,7 +42,8 @@ def embed(board_img: np.ndarray, canvas=(900, 1400), at=(120, 200), bg=(40, 38, 
 
 
 def render_with_pieceset(board: chess.Board, pieces_dir: str, size: int = 480, flipped: bool = False,
-                         light=(181, 217, 240), dark=(99, 136, 181), highlight=None) -> np.ndarray:
+                         light=(181, 217, 240), dark=(99, 136, 181), highlight=None,
+                         labels: bool = False) -> np.ndarray:
     """Render a board using a folder of wP.svg ... bK.svg files (BGR colours)."""
     q = size / 8
     img = np.zeros((size, size, 3), np.uint8)
@@ -66,4 +68,15 @@ def render_with_pieceset(board: chess.Board, pieces_dir: str, size: int = 480, f
             pi = cache[key]
             a = pi[:, :, 3:4].astype(np.float32) / 255
             img[y0:y1, x0:x1] = (pi[:, :, :3] * a + img[y0:y1, x0:x1] * (1 - a)).astype(np.uint8)
+    if labels:  # site-style coordinates drawn inside the edge squares
+        fs = q / 110
+        for i in range(8):
+            rank = str(i + 1) if flipped else str(8 - i)
+            col = dark if i % 2 == 0 else light
+            cv2.putText(img, rank, (round(q * 0.04), round(i * q + q * 0.22)), cv2.FONT_HERSHEY_SIMPLEX,
+                        fs, col, max(1, round(q / 40)), cv2.LINE_AA)
+            f = "hgfedcba"[i] if flipped else "abcdefgh"[i]
+            col = dark if (7 + i) % 2 == 0 else light
+            cv2.putText(img, f, (round((i + 1) * q - q * 0.2), round(8 * q - q * 0.05)), cv2.FONT_HERSHEY_SIMPLEX,
+                        fs, col, max(1, round(q / 40)), cv2.LINE_AA)
     return img
