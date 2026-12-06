@@ -38,7 +38,7 @@ h2{font:700 18px/1.2 Archivo,system-ui,sans-serif;margin:0 0 10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
 #boardwrap{position:relative}
-#board{display:block;width:100%;height:auto;border-radius:8px;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 24px -12px rgba(0,0,0,.35)}
+#board{display:block;width:100%;height:auto;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 24px -12px rgba(0,0,0,.35)}
 #board.dim{opacity:.55}
 #status{min-height:24px;margin:10px 0 0;font-size:15px;color:var(--mute)}
 #status.err{color:var(--bad)}
@@ -663,7 +663,9 @@ $("undo").onclick = () => { if (S.g && S.g.history().length) goTo(S.g.history().
 $("redo").onclick = () => { if (S.g && S.redo.length) goTo(S.g.history().length + 1); };
 $("moves").onclick = e => { const b = e.target.closest("button"); if (b) goTo(+b.dataset.k); };
 $("playbest").onclick = () => { const u = S.bestUci; if (u) doMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); else status("No best move yet. Tap Analyse.", true); };
-$("newgame").onclick = () => { setEditing(false); setFromRows(START, S.flipped); S.turn = "w"; resetGame(); afterChange(); };
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+// keep the current orientation; never re-read START through the flipped mapping
+$("newgame").onclick = () => { setEditing(false); resetGame(START_FEN); afterChange(); };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(fen()); status("FEN copied."); } catch { $("fen").select(); status("Select the FEN above and copy it."); } };
 
 // square editor
@@ -680,19 +682,56 @@ $("edit").onclick = () => { const on = !S.editing; setEditing(on);
   if (on) { ++runId; S.g = null; S.sel = null; S.best = null; drawBoard(); renderMoves(); status("Pick a piece below, then tap squares. Tap the same piece again to clear it."); }
   else { resetGame(); afterChange(); } };
 $("palette").onclick = e => { const b = e.target.closest("button"); if (b) { S.brush = b.dataset.p; setEditing(true); } };
-$("board").addEventListener("click", e => {
-  const r = e.target.closest("rect"); if (!r || r.dataset.sq === undefined) return;
-  const i = +r.dataset.sq;
+// board input: tap a piece then a square, or drag it (pointer events cover mouse and touch)
+const svgPt = e => { const r = $("board").getBoundingClientRect(), k = 360 / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+const sqAt = (x, y) => { const c = Math.floor(x / 45), r = Math.floor(y / 45); if (c < 0 || c > 7 || r < 0 || r > 7) return -1;
+  return (S.flipped ? r : 7 - r) * 8 + (S.flipped ? 7 - c : c); };
+let drag = null;
+function tryMove(from, to) {
+  const mv = S.g.moves({ square: sqName(from), verbose: true }).filter(m => m.to === sqName(to));
+  if (!mv.length) return false;
+  if (mv.some(m => m.promotion)) { askPromo(sqName(from), sqName(to)); S.sel = null; drawBoard(); }
+  else doMove({ from: sqName(from), to: sqName(to) });
+  return true;
+}
+$("board").addEventListener("pointerdown", e => {
+  if (e.button > 0) return;
+  const i = sqAt(...svgPt(e)); if (i < 0) return;
+  e.preventDefault();
   if (S.editing) { S.sq[i] = S.sq[i] === S.brush ? "." : S.brush; drawBoard(); return; }
   if (!S.g) { status("This position isn't legal yet. Tap Set up position to fix it.", true); return; }
   if (S.promo) { S.promo = null; $("promo").hidden = true; }
-  if (S.sel !== null) {
-    const mv = S.g.moves({ square: sqName(S.sel), verbose: true }).filter(m => m.to === sqName(i));
-    if (mv.length) { if (mv.some(m => m.promotion)) { askPromo(sqName(S.sel), sqName(i)); S.sel = null; drawBoard(); } else doMove({ from: sqName(S.sel), to: sqName(i) }); return; }
-  }
+  if (S.sel !== null && S.sel !== i && tryMove(S.sel, i)) return;
   const p = S.g.get(sqName(i));
-  S.sel = p && p.color === S.g.turn() && S.sel !== i ? i : null; drawBoard();
+  if (p && p.color === S.g.turn()) {
+    const again = S.sel === i; S.sel = i; drawBoard();
+    drag = { from: i, again, x: e.clientX, y: e.clientY, moved: false, piece: S.sq[i] };
+    try { $("board").setPointerCapture(e.pointerId); } catch {}
+  } else {
+    S.sel = null; drawBoard();
+    if (p) { const t = S.g.turn() === "w" ? "White" : "Black";
+      status(`It's ${t}'s turn. Enter ${t}'s move first, or switch to ${t === "White" ? "Black" : "White"} to move below.`, true); }
+  }
 });
+$("board").addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+  drag.moved = true;
+  let g = $("ghost");
+  if (!g) { const P = drag.piece;
+    $("board").insertAdjacentHTML("beforeend", `<use id="ghost" href="#${P === P.toUpperCase() ? "white" : "black"}-${NAMES[P.toLowerCase()]}" pointer-events="none" transform="scale(1.15)"/>`);
+    g = $("ghost"); }
+  const [x, y] = svgPt(e); g.setAttribute("x", (x - 26) / 1.15); g.setAttribute("y", (y - 34) / 1.15);
+});
+function endDrag(e, cancel) {
+  if (!drag) return; const d = drag; drag = null;
+  const g = $("ghost"); if (g) g.remove();
+  if (cancel) return;
+  if (d.moved) { const to = sqAt(...svgPt(e)); if (to >= 0 && to !== d.from && tryMove(d.from, to)) return; drawBoard(); }
+  else if (d.again) { S.sel = null; drawBoard(); }   // tapping the selected piece again deselects it
+}
+$("board").addEventListener("pointerup", e => endDrag(e, false));
+$("board").addEventListener("pointercancel", e => endDrag(e, true));
 
 // calibration
 function calState() {
