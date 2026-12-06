@@ -37,7 +37,20 @@ White to move. Stockfish says (eval from White's side, + = White better):
    - macOS: `brew install stockfish`
    - Linux: `sudo apt install stockfish`
 
-## Website (easiest)
+## Phone page (no computer needed)
+
+`web/mobile.html` is a single page that does everything in the browser: board reading in JavaScript and Stockfish 10 compiled to JavaScript, loaded from jsDelivr. It's published as a Claude artifact, so it opens in the Claude app. Pick a screenshot from your photos and the best move appears. Calibration is saved in that browser.
+
+To rebuild it after changing `web/mobile.src.html`:
+
+```
+python tools/build_mobile.py                                      # inline pieces + templates
+node tools/mobile_harness.js templates start.png                  # (re)make web/default_templates.json
+node tools/mobile_harness.js test CASES_DIR [chess.js] [stockfish.asm.js]   # recognition tests in Chromium
+```
+
+## Local website
+
 
 ```
 python -m chess_reader web

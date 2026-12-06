@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenshot Move Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a quiet club analysis board: calm, confident, one answer shown big.
+   IDEA: the green-and-cream tournament board, with the engine's verdict written on a scoresheet card.
+   PICTURE: the board itself, full width on a phone, best move drawn as an arrow.
+   COLOUR and TYPE: board green #4b7d3e dominant, cream squares, gold #e8b021 accent; Archivo.
+   LAYOUT: phone first, one column (board, verdict, lines, tools); two columns above 900px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f6f2,#0e1511);--ink:light-dark(#18211b,#e7eee8);--mute:light-dark(#5c675f,#97a69b);
+  --card:light-dark(#ffffff,#16201a);--line:light-dark(#dde2da,#26322a);
+  --green:#4b7d3e;--green2:light-dark(#3d6a32,#6fa45e);--gold:#e8b021;--bad:light-dark(#b3261e,#ff8a80);
+  --light-sq:#eeeed2;--dark-sq:#769656}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--green);color:#fff;padding:18px max(4vw,16px) 16px}
+header h1{font:800 clamp(24px,6vw,36px)/1.05 Archivo,system-ui,sans-serif;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;opacity:.88;font-size:15px}
+main{max-width:1160px;margin:0 auto;padding:16px max(4vw,12px) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font:700 18px/1.2 Archivo,system-ui,sans-serif;margin:0 0 10px}
+.btn{appearance:none;border:0;border-radius:10px;min-height:44px;padding:10px 16px;font:600 16px/1.2 system-ui,sans-serif;
+  background:var(--green);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.on{background:var(--ink);color:var(--bg)}
+.btn[disabled]{opacity:.5;cursor:default}
+.big{width:100%;min-height:56px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+#boardwrap{position:relative}
+#board{display:block;width:100%;height:auto;border-radius:8px;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 24px -12px rgba(0,0,0,.35)}
+#board.dim{opacity:.55}
+#status{min-height:24px;margin:10px 0 0;font-size:15px;color:var(--mute)}
+#status.err{color:var(--bad)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--green2);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.verdict{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.verdict .mv{font:800 clamp(40px,11vw,56px)/1 Archivo,system-ui,sans-serif}
+.verdict .ev{font:700 20px/1 Archivo,system-ui,sans-serif;color:var(--green2);white-space:nowrap}
+.who{color:var(--mute);font-size:14px;margin-bottom:4px}
+ol.lines{list-style:none;margin:12px 0 0;padding:0}
+ol.lines li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+ol.lines b{white-space:nowrap}ol.lines .e{color:var(--mute);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+ol.lines .l{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);min-height:44px;padding:0 14px;font:600 15px system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+select,input[type=text]{font:16px system-ui,sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+#fen{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+#palette{display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+#palette.show{display:grid}
+#palette button{appearance:none;border:1px solid var(--line);border-radius:8px;background:var(--light-sq);min-height:44px;padding:2px;cursor:pointer}
+#palette button.on{outline:3px solid var(--gold);outline-offset:1px}
+#palette svg{width:100%;height:38px;display:block}
+.msg{border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+.msg.ok{background:light-dark(#e5f1df,#1d2e1d)}.msg.warn{background:light-dark(#fbf0cf,#33290f)}.msg.err{background:light-dark(#fbe0dd,#3a1d1c)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 28px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Screenshot move reader</h1>
+  <p>Upload a chess screenshot and Stockfish finds the best move, right on your phone.</p>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <div id="boardwrap"><svg id="board" class="dim" viewBox="0 0 360 360" role="img" aria-label="Chess board"></svg></div>
+      <div id="palette" aria-label="Piece to place"></div>
+      <div id="status">Pick a screenshot to begin.</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn big" id="pick">Choose screenshot</button>
+      </div>
+      <p class="hint">Works with chess.com, lichess and most apps. You can also paste an image.</p>
+      <input id="file" type="file" accept="image/*" hidden>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="answer">
+      <div class="who" id="who">Best move</div>
+      <div class="verdict"><span class="mv" id="bestmv">–</span><span class="ev" id="besteval"></span></div>
+      <ol class="lines" id="lines"></ol>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Position</h2>
+      <div class="row">
+        <span class="seg" role="group" aria-label="Side to move">
+          <button id="tw" class="on">White to move</button><button id="tb">Black to move</button>
+        </span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn alt" id="flip">Flip board</button>
+        <button class="btn alt" id="edit">Edit squares</button>
+        <button class="btn" id="again">Analyse</button>
+      </div>
+      <label class="f" for="think">Think time</label>
+      <select id="think"><option value="1000">1 second</option><option value="3000" selected>3 seconds</option><option value="6000">6 seconds</option><option value="12000">12 seconds</option></select>
+      <label class="f" for="fen">FEN</label>
+      <input type="text" id="fen" spellcheck="false" autocomplete="off" autocapitalize="off">
+      <div class="row" style="margin-top:8px">
+        <button class="btn alt" id="copy">Copy FEN</button>
+        <a class="btn alt" id="lichess" href="https://lichess.org/analysis" target="_blank" rel="noopener">Open on lichess</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>Calibrate for your app</h2>
+      <div id="calstate" class="msg warn">Using the built-in lichess-style pieces.</div>
+      <details style="margin-top:10px">
+        <summary>Why and how</summary>
+        <p class="hint">Each site draws its pieces differently. Do this once per site or piece set: open a game or board in the
+          <b>starting position</b>, take a screenshot, and upload it here. It's saved in this browser.</p>
+      </details>
+      <div class="row" style="margin-top:10px">
+        <button class="btn alt" id="calpick">Upload start position</button>
+        <button class="btn alt" id="calreset" hidden>Remove</button>
+      </div>
+      <input id="calfile" type="file" accept="image/*" hidden>
+      <div id="calmsg"></div>
+    </div>
+  </section>
+</main>
+<footer>For puzzles, study and reviewing finished games. Using it during a live game breaks fair-play rules.<br>
+Stockfish 10 (GPL) runs in your browser; nothing is uploaded.</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>/*PIECES*/</defs></svg>
+<script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+<script>
+{
+// ===================================================================== vision
+const FEAT = 32, BG2 = 38 * 38, EMPTY = 0.04, PIECES = "PNBRQKpnbrqk";
+const START = ["rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"];
+const DEFAULT_T = "/*DEFAULT_T*/";
+
+function toGray(img) {
+  const d = img.data, g = new Float32Array(img.width * img.height);
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2];
+  return g;
+}
+// Internal board lines flip light->dark / dark->light every square: strong + and - gradients.
+function profile(g, w, h, alongX) {
+  const n = alongX ? w : h, pos = new Float64Array(n), neg = new Float64Array(n);
+  for (let y = 1; y < h - 1; y++) {
+    const r0 = (y - 1) * w, r1 = y * w, r2 = (y + 1) * w;
+    for (let x = 1; x < w - 1; x++) {
+      let v, k;
+      if (alongX) { v = g[r0+x+1] + 2*g[r1+x+1] + g[r2+x+1] - g[r0+x-1] - 2*g[r1+x-1] - g[r2+x-1]; k = x; }
+      else { v = g[r2+x-1] + 2*g[r2+x] + g[r2+x+1] - g[r0+x-1] - 2*g[r0+x] - g[r0+x+1]; k = y; }
+      if (v > 0) pos[k] += v; else neg[k] -= v;
+    }
+  }
+  const p = new Float64Array(n), q = new Float64Array(n);
+  let mx = 0;
+  for (let i = 0; i < n; i++) p[i] = Math.sqrt(pos[i] * neg[i]);
+  for (let i = 0; i < n; i++) { q[i] = Math.max(p[i], i ? p[i-1] : 0, i < n-1 ? p[i+1] : 0); if (q[i] > mx) mx = q[i]; }
+  for (let i = 0; i < n; i++) q[i] /= mx + 1e-6;
+  return q;
+}
+function bestGrid(p, minS, maxS) {
+  const n = p.length; let best = [-1, 0, 0];
+  for (let s = minS; s <= maxS + 0.01; s += 0.5) {
+    const maxStart = n - 8 * s; if (maxStart < 0) break;
+    for (let st = 0; st <= maxStart; st++) {
+      let sc = 0;
+      for (let k = 1; k < 8; k++) sc += p[Math.min(n-1, Math.round(st + k*s))] - 0.5 * p[Math.min(n-1, Math.round(st + (k-0.5)*s))];
+      if (sc > best[0]) best = [sc, st, s];
+    }
+  }
+  return best;
+}
+function median(arr) { const a = Array.from(arr).sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m-1] + a[m]) / 2; }
+function bgColor(img, X0, Y0, X1, Y1) {
+  const W = img.width, d = img.data, h = Y1 - Y0, w = X1 - X0, b = Math.max(1, Math.floor(Math.min(h, w) / 12));
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)]; let n = 0;
+  for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+    if (y >= Y0 + b && y < Y1 - b && x >= X0 + b && x < X1 - b) continue;
+    const j = (y * W + x) * 4; hist[0][d[j]]++; hist[1][d[j+1]]++; hist[2][d[j+2]]++; n++;
+  }
+  return hist.map(H => { let c = 0; for (let v = 0; v < 256; v++) { c += H[v]; if (c * 2 >= n) return v; } return 0; });
+}
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+function checkerScore(img, x0, y0, q) {
+  const A = [], B = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++)
+    ((r + c) % 2 ? A : B).push(bgColor(img, Math.round(x0 + c*q), Math.round(y0 + r*q), Math.round(x0 + (c+1)*q), Math.round(y0 + (r+1)*q)));
+  const med = L => [0, 1, 2].map(i => median(L.map(v => v[i])));
+  const ma = med(A), mb = med(B);
+  const within = A.reduce((s, v) => s + dist(v, ma), 0) / A.length + B.reduce((s, v) => s + dist(v, mb), 0) / B.length;
+  return dist(ma, mb) - 2 * within;
+}
+function findBoard(img) {
+  const w = img.width, h = img.height, g = toGray(img), minSide = Math.min(w, h), minS = Math.max(8, minSide / 32);
+  const px = profile(g, w, h, true), py = profile(g, w, h, false);
+  let [sx, x0, qx] = bestGrid(px, minS, w / 8), [sy, y0, qy] = bestGrid(py, minS, h / 8);
+  if (!(qx > 0 && qy > 0 && Math.abs(qx - qy) / Math.max(qx, qy) <= 0.06)) {
+    // squares must be square: keep the stronger axis, re-search the other at that size
+    if (qx > 0 && sx >= sy && qx <= h / 8) { [sy, y0] = bestGrid(py, qx, qx); qy = qx; }
+    else if (qy > 0 && qy <= w / 8) { [sx, x0] = bestGrid(px, qy, qy); qx = qy; }
+    else return { x: 0, y: 0, s: minSide };
+  }
+  const q = (qx + qy) / 2; let best = null;
+  for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+    const bx = x0 + dx * q, by = y0 + dy * q;
+    if (bx < -0.5 || by < -0.5 || bx + 8*q > w + 0.5 || by + 8*q > h + 0.5) continue;
+    const sc = checkerScore(img, Math.max(0, bx), Math.max(0, by), q);
+    if (!best || sc > best[0]) best = [sc, bx, by];
+  }
+  const x = Math.max(0, Math.round(best[1])), y = Math.max(0, Math.round(best[2]));
+  return { x, y, s: Math.min(Math.round(8 * q), w - x, h - y) };
+}
+function squareBox(box, r, c) {
+  return [box.x + Math.round(c * box.s / 8), box.y + Math.round(r * box.s / 8), box.x + Math.round((c+1) * box.s / 8), box.y + Math.round((r+1) * box.s / 8)];
+}
+function boardColors(img, box) {
+  const A = [], B = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) ((r + c) % 2 ? A : B).push(bgColor(img, ...squareBox(box, r, c)));
+  return [A, B].map(L => [0, 1, 2].map(i => median(L.map(v => v[i]))));
+}
+function areaResize(src, S, T) {
+  const out = new Float32Array(T * T), sc = S / T;
+  for (let oy = 0; oy < T; oy++) {
+    const ya = oy * sc, yb = ya + sc;
+    for (let ox = 0; ox < T; ox++) {
+      const xa = ox * sc, xb = xa + sc; let s = 0, wsum = 0;
+      for (let y = Math.floor(ya); y < Math.min(S, Math.ceil(yb)); y++) {
+        const wy = Math.min(yb, y + 1) - Math.max(ya, y);
+        for (let x = Math.floor(xa); x < Math.min(S, Math.ceil(xb)); x++) {
+          const wt = wy * (Math.min(xb, x + 1) - Math.max(xa, x)); s += src[y * S + x] * wt; wsum += wt;
+        }
+      }
+      out[oy * T + ox] = wsum ? s / wsum : 0;
+    }
+  }
+  return out;
+}
+function features(img, X0, Y0, X1, Y1, extra) {
+  const W = img.width, d = img.data, h = Y1 - Y0, w = X1 - X0, ins = Math.max(1, Math.floor(Math.min(h, w) / 12));
+  const iw = w - 2 * ins, ih = h - 2 * ins;
+  if (iw < 6 || ih < 6) return { empty: true, frac: 0 };
+  const bgs = [bgColor(img, X0, Y0, X1, Y1), ...extra], N = iw * ih;
+  let fg = new Uint8Array(N); const gr = new Float32Array(N);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+    const j = ((Y0 + ins + y) * W + X0 + ins + x) * 4, R = d[j], G = d[j+1], B = d[j+2], i = y * iw + x;
+    gr[i] = (0.299 * R + 0.587 * G + 0.114 * B) / 255;
+    let f = 1;
+    for (const c of bgs) { const a = R - c[0], b = G - c[1], e = B - c[2]; if (a*a + b*b + e*e <= BG2) { f = 0; break; } }
+    fg[i] = f;
+  }
+  // opening with a 2x2 square removes JPEG specks
+  const er = new Uint8Array(N);
+  for (let y = 0; y < ih - 1; y++) for (let x = 0; x < iw - 1; x++) { const i = y * iw + x; er[i] = fg[i] & fg[i+1] & fg[i+iw] & fg[i+iw+1]; }
+  fg = new Uint8Array(N);
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { const i = y * iw + x;
+    fg[i] = er[i] | (x ? er[i-1] : 0) | (y ? er[i-iw] : 0) | (x && y ? er[i-iw-1] : 0); }
+  // connected blobs; drop tiny ones
+  const lab = new Int32Array(N), sizes = [0], stack = [];
+  for (let s = 0; s < N; s++) {
+    if (!fg[s] || lab[s]) continue;
+    const id = sizes.length; let n = 0; lab[s] = id; stack.push(s);
+    while (stack.length) {
+      const i = stack.pop(), x = i % iw, y = (i - x) / iw; n++;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= iw || yy >= ih) continue;
+        const k = yy * iw + xx; if (fg[k] && !lab[k]) { lab[k] = id; stack.push(k); }
+      }
+    }
+    sizes.push(n);
+  }
+  const big = Math.max(0, ...sizes), amin = Math.max(0.005 * N, 0.03 * big);
+  // fill holes: everything not reachable from the border through non-piece pixels
+  const keep = i => lab[i] && sizes[lab[i]] >= amin, out = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const x = i % iw, y = (i - x) / iw;
+    if ((x === 0 || y === 0 || x === iw - 1 || y === ih - 1) && !keep(i)) { out[i] = 1; stack.push(i); } }
+  while (stack.length) { const i = stack.pop(), x = i % iw, y = (i - x) / iw;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= iw || yy >= ih) continue; const k = yy * iw + xx;
+      if (!out[k] && !keep(k)) { out[k] = 1; stack.push(k); } } }
+  let cnt = 0, x0 = iw, y0 = ih, x1 = -1, y1 = -1;
+  for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) if (!out[y * iw + x]) { cnt++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const frac = cnt / N;
+  if (frac < EMPTY) return { empty: true, frac };
+  const hh = y1 - y0 + 1, ww = x1 - x0 + 1, S = Math.max(hh, ww), oy = (S - hh) >> 1, ox = (S - ww) >> 1;
+  const pm = new Float32Array(S * S), pg = new Float32Array(S * S); let gs = 0;
+  for (let y = 0; y < hh; y++) for (let x = 0; x < ww; x++) {
+    const i = (y0 + y) * iw + x0 + x; if (out[i]) continue;
+    const k = (oy + y) * S + ox + x; pm[k] = 1; pg[k] = gr[i]; gs += gr[i];
+  }
+  return { empty: false, frac, m: areaResize(pm, S, FEAT), g: areaResize(pg, S, FEAT), b: gs / Math.max(cnt, 1) };
+}
+function classify(f, T) {
+  if (f.empty) return [".", 1 - f.frac / EMPTY * 0.5];
+  const sc = [];
+  for (let p = 0; p < 12; p++) {
+    let dm = 0, dg = 0; const M = T.m[p], G = T.g[p];
+    for (let i = 0; i < FEAT * FEAT; i++) { dm += Math.abs(f.m[i] - M[i]); dg += Math.abs(f.g[i] - G[i]); }
+    sc.push([PIECES[p], dm / (FEAT * FEAT) + 0.5 * dg / (FEAT * FEAT) + 0.5 * Math.abs(f.b - T.b[p])]);
+  }
+  sc.sort((a, b) => a[1] - b[1]);
+  return [sc[0][0], Math.min(1, Math.max(0, (sc[1][1] - sc[0][1]) / (sc[1][1] + 1e-6) * 3))];
+}
+function readBoard(img, box, T) {
+  const ex = boardColors(img, box), rows = [], conf = [];
+  for (let r = 0; r < 8; r++) { let s = ""; const cr = [];
+    for (let c = 0; c < 8; c++) { const [p, cf] = classify(features(img, ...squareBox(box, r, c), ex), T); s += p; cr.push(cf); }
+    rows.push(s); conf.push(cr); }
+  return { rows, conf };
+}
+function buildTemplates(img, box, flipped) {
+  const ex = boardColors(img, box), rows = flipped ? START.slice().reverse().map(r => [...r].reverse().join("")) : START;
+  const acc = {}; for (const p of PIECES) acc[p] = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = rows[r][c]; if (p === ".") continue;
+    const f = features(img, ...squareBox(box, r, c), ex);
+    if (f.empty) throw new Error("A start-position square looked empty. Is this the starting position?");
+    acc[p].push(f);
+  }
+  const avg = (L, k) => { const o = new Float32Array(FEAT * FEAT); for (const f of L) for (let i = 0; i < o.length; i++) o[i] += f[k][i] / L.length; return o; };
+  return { m: [...PIECES].map(p => avg(acc[p], "m")), g: [...PIECES].map(p => avg(acc[p], "g")),
+           b: [...PIECES].map(p => acc[p].reduce((s, f) => s + f.b, 0) / acc[p].length) };
+}
+function looksFlipped(rows) {
+  const mean = chars => { const v = []; rows.forEach((row, r) => [...row].forEach(ch => { if (chars.includes(ch)) v.push(r); }));
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const wk = mean("K"), bk = mean("k"), wa = mean("PNBRQK"), ba = mean("pnbrqk");
+  if (wk !== null && bk !== null && wk !== bk) {
+    const wp = mean("P"), bp = mean("p");
+    return (wk < bk) + (wa < ba) + ((wp ?? 3.5) < (bp ?? 3.5)) >= 2;
+  }
+  return wa !== null && ba !== null && wa < ba;
+}
+function packT(T) {
+  const u = new Uint8Array(24 * FEAT * FEAT);
+  for (let p = 0; p < 12; p++) for (let i = 0; i < FEAT * FEAT; i++) {
+    u[p * 2048 + i] = Math.round(T.m[p][i] * 255); u[p * 2048 + 1024 + i] = Math.round(T.g[p][i] * 255); }
+  let s = ""; for (const x of u) s += String.fromCharCode(x);
+  return JSON.stringify({ q: btoa(s), b: T.b.map(v => +v.toFixed(4)) });
+}
+function unpackT(str) {
+  const o = JSON.parse(str), raw = atob(o.q), T = { m: [], g: [], b: o.b };
+  for (let p = 0; p < 12; p++) {
+    const m = new Float32Array(1024), g = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { m[i] = raw.charCodeAt(p * 2048 + i) / 255; g[i] = raw.charCodeAt(p * 2048 + 1024 + i) / 255; }
+    T.m.push(m); T.g.push(g);
+  }
+  return T;
+}
+
+// ===================================================================== state
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+                del(k) { try { localStorage.removeItem(k); } catch {} } };
+let userT = null;
+try { const s = store.get("cr-templates"); if (s) userT = unpackT(s); } catch { userT = null; }
+const defaultT = DEFAULT_T.startsWith("{") ? unpackT(DEFAULT_T) : null;
+const templates = () => userT || defaultT;
+
+// board: 64 chars indexed by square (0 = a1 ... 63 = h8)
+const S = { sq: Array(64).fill("."), turn: "w", flipped: false, has: false, best: null, editing: false, brush: "P" };
+const NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+
+function setFromRows(rows, flipped) {
+  S.sq = Array(64).fill(".");
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const file = flipped ? 7 - c : c, rank = flipped ? r : 7 - r;
+    S.sq[rank * 8 + file] = rows[r][c];
+  }
+  S.flipped = flipped;
+}
+function castling() {
+  let s = ""; const at = (i, p) => S.sq[i] === p;
+  if (at(4, "K")) { if (at(7, "R")) s += "K"; if (at(0, "R")) s += "Q"; }
+  if (at(60, "k")) { if (at(63, "r")) s += "k"; if (at(56, "r")) s += "q"; }
+  return s || "-";
+}
+function fen() {
+  const ranks = [];
+  for (let rk = 7; rk >= 0; rk--) { let s = "", e = 0;
+    for (let f = 0; f < 8; f++) { const p = S.sq[rk * 8 + f]; if (p === ".") e++; else { if (e) s += e; e = 0; s += p; } }
+    if (e) s += e; ranks.push(s); }
+  return `${ranks.join("/")} ${S.turn} ${castling()} - 0 1`;
+}
+function loadFen(str) {
+  const parts = str.trim().split(/\s+/), rows = parts[0].split("/");
+  if (rows.length !== 8) throw new Error("A FEN needs 8 ranks separated by /");
+  const sq = Array(64).fill(".");
+  rows.forEach((row, i) => { let f = 0;
+    for (const ch of row) { if (/[1-8]/.test(ch)) f += +ch; else if (/[pnbrqkPNBRQK]/.test(ch) && f < 8) sq[(7 - i) * 8 + f++] = ch; else throw new Error("Unexpected '" + ch + "' in FEN"); }
+    if (f !== 8) throw new Error("Rank " + (8 - i) + " doesn't add up to 8 squares"); });
+  S.sq = sq; S.turn = parts[1] === "b" ? "b" : "w";
+}
+function problems() {
+  const n = ch => S.sq.filter(p => p === ch).length, out = [];
+  if (n("K") !== 1) out.push(`${n("K")} white kings`);
+  if (n("k") !== 1) out.push(`${n("k")} black kings`);
+  if ([...S.sq.slice(0, 8), ...S.sq.slice(56)].some(p => p === "P" || p === "p")) out.push("a pawn on the first or last rank");
+  if (n("P") > 8 || n("p") > 8) out.push("more than 8 pawns");
+  if (!out.length) {
+    const g = new Chess(); const other = fen().replace(/ [wb] /, S.turn === "w" ? " b " : " w ");
+    if (g.load(other) && g.in_check()) out.push(`${S.turn === "w" ? "Black" : "White"} is in check but it's ${S.turn === "w" ? "White" : "Black"}'s turn`);
+  }
+  return out;
+}
+
+// ===================================================================== drawing
+function drawBoard() {
+  const B = $("board"), q = 45; let s = "";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const file = S.flipped ? 7 - c : c, rank = S.flipped ? r : 7 - r, i = rank * 8 + file, light = (r + c) % 2 === 0;
+    s += `<rect data-sq="${i}" x="${c*q}" y="${r*q}" width="${q}" height="${q}" fill="var(--${light ? "light" : "dark"}-sq)"/>`;
+    if (c === 0) s += `<text x="2" y="${r*q+10}" font-size="9" font-weight="700" fill="var(--${light ? "dark" : "light"}-sq)" pointer-events="none">${rank + 1}</text>`;
+    if (r === 7) s += `<text x="${c*q+q-7}" y="${8*q-3}" font-size="9" font-weight="700" fill="var(--${light ? "dark" : "light"}-sq)" pointer-events="none">${"abcdefgh"[file]}</text>`;
+    const p = S.sq[i];
+    if (p !== ".") s += `<use href="#${p === p.toUpperCase() ? "white" : "black"}-${NAMES[p.toLowerCase()]}" x="${c*q}" y="${r*q}" pointer-events="none"/>`;
+  }
+  if (S.best) {
+    const ctr = i => { const f = i % 8, rk = i >> 3, c = S.flipped ? 7 - f : f, r = S.flipped ? rk : 7 - rk; return [c*q + q/2, r*q + q/2]; };
+    const [x1, y1] = ctr(S.best[0]), [x2, y2] = ctr(S.best[1]), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const hx = x2 - ux * 14, hy = y2 - uy * 14, px = -uy * 11, py = ux * 11;
+    s += `<g opacity=".85" pointer-events="none"><line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="#e8b021" stroke-width="9" stroke-linecap="round"/>
+      <polygon points="${x2},${y2} ${hx+px},${hy+py} ${hx-px},${hy-py}" fill="#e8b021"/></g>`;
+  }
+  B.innerHTML = s;
+  B.classList.toggle("dim", !S.has);
+  $("fen").value = fen();
+  $("lichess").href = "https://lichess.org/analysis/" + fen().replace(/ /g, "_");
+  $("tw").classList.toggle("on", S.turn === "w"); $("tb").classList.toggle("on", S.turn === "b");
+}
+function status(html, err) { $("status").innerHTML = html; $("status").className = err ? "err" : ""; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ===================================================================== engine
+let worker = null, ready = null, job = null;
+function engine() {
+  if (ready) return ready;
+  ready = new Promise((res, rej) => {
+    const src = 'importScripts("https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js");';
+    try { worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); }
+    catch (e) { rej(e); return; }
+    const t = setTimeout(() => rej(new Error("Stockfish took too long to load")), 90000);
+    worker.onerror = e => { clearTimeout(t); rej(new Error(e.message || "Stockfish failed to load")); };
+    worker.onmessage = e => {
+      const line = String(e.data);
+      if (line.startsWith("uciok")) { clearTimeout(t); worker.onmessage = onLine; res(); }
+    };
+    worker.postMessage("uci");
+  });
+  ready.catch(() => { ready = null; });
+  return ready;
+}
+function onLine(e) {
+  const line = String(e.data); if (!job) return;
+  if (line.startsWith("info") && line.includes(" pv ") && !/ (lower|upper)bound/.test(line)) {
+    const m = line.match(/ depth (\d+).*? multipv (\d+) score (cp|mate) (-?\d+).*? pv (.+)$/);
+    if (m) { job.lines[+m[2] - 1] = { depth: +m[1], kind: m[3], val: +m[4], pv: m[5].split(" ") }; job.progress(+m[1]); }
+  } else if (line.startsWith("bestmove")) { const j = job; job = null; j.done(j.lines.filter(Boolean)); }
+}
+async function search(f, ms, n, progress) {
+  await engine();
+  if (job) { const old = job; worker.postMessage("stop"); await new Promise(r => { const d = old.done; old.done = x => { d(x); r(); }; }); }
+  return new Promise(done => {
+    job = { lines: [], progress, done };
+    worker.postMessage("setoption name MultiPV value " + n);
+    worker.postMessage("position fen " + f);
+    worker.postMessage("go movetime " + ms);
+  });
+}
+function scoreText(l, turn) {
+  const v = turn === "w" ? l.val : -l.val;
+  if (l.kind === "mate") return (v > 0 ? "#" : "#-") + Math.abs(v);
+  return (v >= 0 ? "+" : "") + (v / 100).toFixed(2);
+}
+function sanLine(f, pv, max) {
+  const g = new Chess(); g.load(f); const out = [];
+  for (const u of pv.slice(0, max)) {
+    const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); if (!mv) break;
+    out.push((mv.color === "w" ? Math.floor(out.length / 2) + 1 + ". " : out.length === 0 ? "1… " : "") + mv.san);
+  }
+  return { first: out[0] ? out[0].replace(/^\d+(\. |… )/, "") : pv[0], text: out.join(" ") };
+}
+
+let runId = 0;
+async function analyse() {
+  if (!S.has) return;
+  S.best = null; drawBoard();
+  const id = ++runId, probs = problems();
+  $("lines").innerHTML = ""; $("besteval").textContent = "";
+  const side = S.turn === "w" ? "White" : "Black";
+  if (probs.length) {
+    $("who").textContent = "Can't analyse this position"; $("bestmv").textContent = "–";
+    status(`It isn't legal: ${esc(probs.join(", "))}. Tap <b>Edit squares</b> or fix whose turn it is.`, true);
+    return;
+  }
+  const g = new Chess(); g.load(fen());
+  if (g.game_over()) { $("who").textContent = side + " to move"; $("bestmv").textContent = g.in_checkmate() ? "Checkmate" : "Draw"; status(""); return; }
+  $("who").textContent = side + " to move · thinking…"; $("bestmv").textContent = "…";
+  status(`<span class="spin"></span>${worker ? "Thinking…" : "Loading Stockfish (about 1 MB, first time only)…"}`);
+  try {
+    const f = fen(), lines = await search(f, +$("think").value, 3, d => { if (id === runId) status(`<span class="spin"></span>Thinking… depth ${d}`); });
+    if (id !== runId) return;
+    if (!lines.length) { status("Stockfish found no move.", true); return; }
+    const L = lines.map(l => ({ ...l, ...sanLine(f, l.pv, 10), score: scoreText(l, S.turn) }));
+    $("who").textContent = side + " to move · best move";
+    $("bestmv").textContent = L[0].first; $("besteval").textContent = L[0].score;
+    $("lines").innerHTML = L.map((l, i) => `<li><b>${i + 1}. ${esc(l.first)}</b><span class="e">${esc(l.score)}</span><span class="l">${esc(l.text)}</span></li>`).join("");
+    const u = lines[0].pv[0], sqi = s => (s.charCodeAt(0) - 97) + (+s[1] - 1) * 8;
+    S.best = [sqi(u.slice(0, 2)), sqi(u.slice(2, 4))]; drawBoard();
+    status(`Depth ${lines[0].depth}. Eval is from White's side (+ means White is better).`);
+  } catch (e) {
+    if (id === runId) status("Couldn't start Stockfish: " + esc(e.message) + ". Check your connection and try again.", true);
+  }
+}
+
+// ===================================================================== input
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+      const cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); res(cx.getImageData(0, 0, cv.width, cv.height));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't an image I can open.")); };
+    im.src = url;
+  });
+}
+const tick = () => new Promise(r => setTimeout(r, 30));
+async function readShot(img) {
+  status('<span class="spin"></span>Reading the board…'); await tick();
+  const box = findBoard(img), res = readBoard(img, box, templates()), flipped = looksFlipped(res.rows);
+  setFromRows(res.rows, flipped); S.turn = flipped ? "b" : "w"; S.has = true; S.editing = false; setEditing(false);
+  const low = [];
+  res.conf.forEach((row, r) => row.forEach((cf, c) => { if (cf < 0.15) low.push("abcdefgh"[flipped ? 7 - c : c] + (flipped ? r + 1 : 8 - r)); }));
+  drawBoard();
+  if (low.length) status("Not sure about " + esc(low.join(", ")) + ". Check those squares.");
+  return low;
+}
+async function onFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  try { const img = await loadImage(file); const low = await readShot(img); await analyse(); if (low.length && !$("status").classList.contains("err")) status($("status").innerHTML + "<br>Not sure about " + esc(low.join(", ")) + ": check those squares."); }
+  catch (e) { status(esc(e.message), true); }
+}
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => { onFile(e.target.files[0]); e.target.value = ""; };
+window.addEventListener("paste", e => {
+  if (e.target && e.target.tagName === "INPUT") return;
+  for (const it of (e.clipboardData || {}).items || []) if (it.type.startsWith("image/")) { e.preventDefault(); onFile(it.getAsFile()); return; }
+});
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); onFile(e.dataTransfer.files[0]); });
+
+$("tw").onclick = () => { S.turn = "w"; analyse(); };
+$("tb").onclick = () => { S.turn = "b"; analyse(); };
+$("flip").onclick = () => { S.flipped = !S.flipped; drawBoard(); };
+$("again").onclick = () => { S.has = true; setEditing(false); analyse(); };
+$("think").onchange = () => analyse();
+$("fen").onchange = () => { try { loadFen($("fen").value); S.has = true; analyse(); } catch (e) { status(esc(e.message), true); } };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(fen()); status("FEN copied."); } catch { $("fen").select(); status("Select the FEN above and copy it."); } };
+
+// square editor
+const PAL = ["P","N","B","R","Q","K","x","p","n","b","r","q","k","."];
+$("palette").innerHTML = PAL.filter(p => p !== "x").map(p => `<button data-p="${p}" aria-label="${p === "." ? "Empty square" : (p === p.toUpperCase() ? "White " : "Black ") + NAMES[p.toLowerCase()]}">${
+  p === "." ? '<svg viewBox="0 0 45 45"><path d="M13 13l19 19M32 13L13 32" stroke="#b3261e" stroke-width="4" stroke-linecap="round"/></svg>'
+            : `<svg viewBox="0 0 45 45"><use href="#${p === p.toUpperCase() ? "white" : "black"}-${NAMES[p.toLowerCase()]}"/></svg>`}</button>`).join("");
+function setEditing(on) {
+  S.editing = on; $("palette").classList.toggle("show", on); $("edit").classList.toggle("on", on);
+  $("edit").textContent = on ? "Done editing" : "Edit squares";
+  for (const b of $("palette").children) b.classList.toggle("on", b.dataset.p === S.brush);
+}
+$("edit").onclick = () => { const on = !S.editing; setEditing(on); if (on) { S.has = true; S.best = null; drawBoard(); status("Pick a piece below, then tap squares. Tap the same piece again to clear it."); } else analyse(); };
+$("palette").onclick = e => { const b = e.target.closest("button"); if (b) { S.brush = b.dataset.p; setEditing(true); } };
+$("board").addEventListener("click", e => {
+  if (!S.editing) return; const r = e.target.closest("rect"); if (!r) return;
+  const i = +r.dataset.sq; S.sq[i] = S.sq[i] === S.brush ? "." : S.brush; drawBoard();
+});
+
+// calibration
+function calState() {
+  const on = !!userT;
+  $("calstate").className = "msg " + (on ? "ok" : "warn");
+  $("calstate").textContent = on ? "Calibrated: using your saved pieces." : "Using the built-in lichess-style pieces.";
+  $("calreset").hidden = !on;
+}
+$("calpick").onclick = () => $("calfile").click();
+$("calfile").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+  $("calmsg").innerHTML = '<div class="msg"><span class="spin"></span>Learning your pieces…</div>'; await tick();
+  try {
+    const img = await loadImage(file), box = findBoard(img); let T = null;
+    for (const fl of [false, true]) {
+      try { const t = buildTemplates(img, box, fl), rows = readBoard(img, box, t).rows;
+        const want = fl ? START.slice().reverse().map(r => [...r].reverse().join("")) : START;
+        if (rows.join() === want.join()) { T = t; break; } } catch {}
+    }
+    if (!T) throw new Error("I couldn't read that as the starting position. Use a clean screenshot with no arrows or highlights.");
+    userT = T; const saved = store.set("cr-templates", packT(T)); calState();
+    $("calmsg").innerHTML = `<div class="msg ok">Calibrated.${saved ? " Saved in this browser." : " (This browser won't let me save it, so it lasts until you close the page.)"}</div>`;
+  } catch (err) { $("calmsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+};
+$("calreset").onclick = () => { userT = null; store.del("cr-templates"); calState(); $("calmsg").innerHTML = ""; };
+
+// start: show a dimmed starting position
+setFromRows(START, false); calState(); drawBoard(); setEditing(false);
+if (!defaultT) status("Built-in pieces missing: calibrate first.", true);
+window.__cr = { findBoard, readBoard, buildTemplates, packT, looksFlipped, loadImage, fen: () => fen(), S, readShot, analyse };
+}
+</script>
+</body>
+</html>
