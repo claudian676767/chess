@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screenshot Move Reader</title>
+<title>Alien Move Oracle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -66,7 +66,7 @@ select,input[type=text]{font:16px system-ui,sans-serif;min-height:44px;padding:8
 #palette svg{width:100%;height:38px;display:block}
 .msg{border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
 .msg.ok{background:light-dark(#e5f1df,#1d2e1d)}.msg.warn{background:light-dark(#fbf0cf,#33290f)}.msg.err{background:light-dark(#fbe0dd,#3a1d1c)}
-.nav .btn{flex:1 1 0}
+.nav .btn{flex:1 1 0;white-space:nowrap;padding:10px 6px;font-size:15px}
 .moves{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:10px;max-height:150px;overflow:auto;font-size:15px}
 .moves button{appearance:none;border:0;background:none;color:var(--ink);font:600 15px system-ui,sans-serif;padding:4px 7px;border-radius:6px;min-height:34px;cursor:pointer}
 .moves button.cur{background:var(--gold);color:#18211b}.moves button.fut{color:var(--mute);font-weight:400}
@@ -81,8 +81,8 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 28px}
 </head>
 <body>
 <header>
-  <h1>Best-move board</h1>
-  <p>Tap in each move, yours and your opponent's, and Stockfish shows the best move.</p>
+  <h1>Alien move oracle</h1>
+  <p>Beam in every move, yours and your opponent's. Our captured Stockfish computes the best reply for whoever must move.</p>
 </header>
 
 <main>
@@ -93,69 +93,69 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 28px}
       <div id="palette" aria-label="Piece to place"></div>
       <div id="status"></div>
       <div class="row nav" style="margin-top:10px">
-        <button class="btn alt" id="undo">◀ Undo</button>
-        <button class="btn alt" id="redo">Redo ▶</button>
-        <button class="btn" id="playbest">Play it</button>
+        <button class="btn alt" id="undo">◀ Rewind</button>
+        <button class="btn alt" id="redo">Unrewind ▶</button>
+        <button class="btn" id="playbest">Obey oracle</button>
       </div>
       <div id="moves" class="moves" aria-label="Moves"></div>
       <div class="row" style="margin-top:8px">
         <button class="btn alt" id="newgame">New game</button>
-        <button class="btn alt" id="flip">Flip board</button>
-        <label class="tog"><input type="checkbox" id="auto" checked> Auto-analyse</label>
+        <button class="btn alt" id="flip">Flip gravity</button>
+        <label class="tog"><input type="checkbox" id="auto" checked> Auto-probe every move</label>
       </div>
-      <p class="hint">Tap a piece, then tap the square it moves to. Enter both sides' moves. Flip the board if you're Black.</p>
+      <p class="hint">Tap a piece, then its destination, or drag it. Feed me both sides' moves. If your side is Black, flip gravity so your pieces sit at the bottom.</p>
     </div>
   </section>
 
   <section>
     <div class="card" id="answer">
-      <div class="who" id="who">Best move</div>
+      <div class="who" id="who">The oracle says</div>
       <div class="verdict"><span class="mv" id="bestmv">–</span><span class="ev" id="besteval"></span></div>
       <ol class="lines" id="lines"></ol>
     </div>
 
     <div class="card" style="margin-top:18px">
-      <h2>Position</h2>
+      <h2>Position control deck</h2>
       <div class="row">
         <span class="seg" role="group" aria-label="Side to move">
           <button id="tw" class="on">White to move</button><button id="tb">Black to move</button>
         </span>
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn alt" id="edit">Set up position</button>
-        <button class="btn" id="again">Analyse</button>
+        <button class="btn alt" id="edit">Rearrange matter</button>
+        <button class="btn" id="again">Probe</button>
       </div>
-      <label class="f" for="think">Think time</label>
-      <select id="think"><option value="1000">1 second</option><option value="3000" selected>3 seconds</option><option value="6000">6 seconds</option><option value="12000">12 seconds</option></select>
-      <label class="f" for="fen">FEN</label>
+      <label class="f" for="think">Brain-melt duration (longer = stronger)</label>
+      <select id="think"><option value="1000">1 Earth second (rough)</option><option value="3000" selected>3 Earth seconds</option><option value="6000">6 Earth seconds</option><option value="12000">12 Earth seconds (deep)</option></select>
+      <label class="f" for="fen">FEN (the Earth code for this position)</label>
       <input type="text" id="fen" spellcheck="false" autocomplete="off" autocapitalize="off">
       <div class="row" style="margin-top:8px">
         <button class="btn alt" id="copy">Copy FEN</button>
-        <a class="btn alt" id="lichess" href="https://lichess.org/analysis" target="_blank" rel="noopener">Open on lichess</a>
+        <a class="btn alt" id="lichess" href="https://lichess.org/analysis" target="_blank" rel="noopener">Beam to lichess</a>
       </div>
-      <label class="f">From a screenshot</label>
+      <label class="f">Or abduct a screenshot</label>
       <button class="btn alt" id="pick">Choose screenshot</button>
       <input id="file" type="file" accept="image/*" hidden>
     </div>
 
     <div class="card" style="margin-top:18px">
-      <h2>Calibrate for your app</h2>
-      <div id="calstate" class="msg warn">Using the built-in lichess-style pieces.</div>
+      <h2>Teach my scanner your app's pieces</h2>
+      <div id="calstate" class="msg warn">Scanning with built-in lichess-style piece samples.</div>
       <details style="margin-top:10px">
-        <summary>Why and how</summary>
-        <p class="hint">Each site draws its pieces differently. Do this once per site or piece set: open a game or board in the
-          <b>starting position</b>, take a screenshot, and upload it here. It's saved in this browser.</p>
+        <summary>Why, and how, Earthling</summary>
+        <p class="hint">Every Earth app draws its pieces differently. Do this once per app or piece set: open a board in the
+          <b>starting position</b>, screenshot it, and upload it here. I keep the sample in this browser only.</p>
       </details>
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="calpick">Upload start position</button>
-        <button class="btn alt" id="calreset" hidden>Remove</button>
+        <button class="btn alt" id="calreset" hidden>Forget it</button>
       </div>
       <input id="calfile" type="file" accept="image/*" hidden>
       <div id="calmsg"></div>
     </div>
   </section>
 </main>
-<footer>For puzzles, study and reviewing finished games. Using it during a live game breaks fair-play rules.<br>
+<footer>For puzzles, study and post-game autopsies. Using it during a live game breaks fair-play rules, even on our planet.<br>
 Stockfish 10 (GPL) runs in your browser; nothing is uploaded.</footer>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="black-bishop" class="black bishop" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zm6-4c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z" fill="#000" stroke-linecap="butt"/><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#fff" stroke-linejoin="miter"/></g><g id="black-king" class="black king" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#000" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#000"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M32 29.5s8.5-4 6.03-9.65C34.15 14 25 18 22.5 24.5l.01 2.1-.01-2.1C20 18 9.906 14 6.997 19.85c-2.497 5.65 4.853 9 4.853 9M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#fff"/></g><g id="black-knight" class="black knight" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#000000; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#000000; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#ececec; stroke:#ececec;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#ececec; stroke:#ececec;"/><path d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z " style="fill:#ececec; stroke:none;"/></g><g id="black-pawn" class="black pawn"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g><g id="black-queen" class="black queen" fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#000" stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0M10.5 37.5a35 35 1 0 0 24 0" fill="none" stroke="#fff"/></g><g id="black-rook" class="black rook" fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12.5 32l1.5-2.5h17l1.5 2.5h-20zM12 36v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#fff" stroke-width="1" stroke-linejoin="miter"/></g><g id="white-bishop" class="white bishop" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2zM15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2zM25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g><g id="white-king" class="white king" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g><g id="white-knight" class="white knight" fill="none" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" style="fill:#ffffff; stroke:#000000;"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" style="fill:#ffffff; stroke:#000000;"/><path d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" style="fill:#000000; stroke:#000000;"/><path d="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)" style="fill:#000000; stroke:#000000;"/></g><g id="white-pawn" class="white pawn"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linecap="round"/></g><g id="white-queen" class="white queen" fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM24.5 7.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12zM9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g><g id="white-rook" class="white rook" fill="#fff" fill-rule="evenodd" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></defs></svg>
@@ -346,7 +346,7 @@ function buildTemplates(img, box, flipped) {
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const p = rows[r][c]; if (p === ".") continue;
     const f = features(img, ...squareBox(box, r, c), ex);
-    if (f.empty) throw new Error("A start-position square looked empty. Is this the starting position?");
+    if (f.empty) throw new Error("A start-position square looked empty. Is this really the starting position, Earthling?");
     acc[p].push(f);
   }
   const avg = (L, k) => { const o = new Float32Array(FEAT * FEAT); for (const f of L) for (let i = 0; i < o.length; i++) o[i] += f[k][i] / L.length; return o; };
@@ -419,11 +419,11 @@ function derivedFen() {
 }
 function loadFen(str) {
   const parts = str.trim().split(/\s+/), rows = parts[0].split("/");
-  if (rows.length !== 8) throw new Error("A FEN needs 8 ranks separated by /");
+  if (rows.length !== 8) throw new Error("A FEN needs 8 ranks separated by /. Even we know that.");
   const sq = Array(64).fill(".");
   rows.forEach((row, i) => { let f = 0;
-    for (const ch of row) { if (/[1-8]/.test(ch)) f += +ch; else if (/[pnbrqkPNBRQK]/.test(ch) && f < 8) sq[(7 - i) * 8 + f++] = ch; else throw new Error("Unexpected '" + ch + "' in FEN"); }
-    if (f !== 8) throw new Error("Rank " + (8 - i) + " doesn't add up to 8 squares"); });
+    for (const ch of row) { if (/[1-8]/.test(ch)) f += +ch; else if (/[pnbrqkPNBRQK]/.test(ch) && f < 8) sq[(7 - i) * 8 + f++] = ch; else throw new Error("Unknown glyph '" + ch + "' in the FEN"); }
+    if (f !== 8) throw new Error("Rank " + (8 - i) + " doesn't add up to 8 squares. Recount, Earthling."); });
   S.sq = sq; S.turn = parts[1] === "b" ? "b" : "w";
 }
 function problems() {
@@ -453,7 +453,7 @@ function afterChange() {
   S.sel = null; S.best = null; S.bestUci = null; drawBoard(); renderMoves();
   if ($("auto").checked) analyse();
   else { ++runId; $("who").textContent = (S.turn === "w" ? "White" : "Black") + " to move"; $("bestmv").textContent = "–";
-         $("besteval").textContent = ""; $("lines").innerHTML = ""; status("Tap Analyse for the best move."); }
+         $("besteval").textContent = ""; $("lines").innerHTML = ""; status("Auto-probe is off. Tap Probe for the best move."); }
 }
 function doMove(m) {
   if (!S.g || !S.g.move(m)) return false;
@@ -475,13 +475,13 @@ function renderMoves() {
     html += `<button data-k="${k + 1}" class="${k + 1 === h.length ? "cur" : k >= h.length ? "fut" : ""}">${esc(san)}</button>`;
     if (!white) num++; white = !white;
   });
-  el.innerHTML = html || '<span class="hint" style="margin:0">Moves you enter show up here.</span>';
+  el.innerHTML = html || '<span class="hint" style="margin:0">Moves you enter appear here, for the archives.</span>';
   if (!S.redo.length) el.scrollTop = el.scrollHeight;
   $("undo").disabled = !h.length; $("redo").disabled = !S.redo.length;
 }
 function askPromo(from, to) {
   const col = S.turn === "w" ? "white" : "black", el = $("promo");
-  el.innerHTML = '<span style="width:100%;font-size:15px">Promote to:</span>' + ["q", "r", "b", "n"].map(p =>
+  el.innerHTML = '<span style="width:100%;font-size:15px">Pawn evolution. Promote to:</span>' + ["q", "r", "b", "n"].map(p =>
     `<button data-p="${p}" aria-label="${NAMES[p]}"><svg viewBox="0 0 45 45"><use href="#${col}-${NAMES[p]}"/></svg></button>`).join("");
   el.hidden = false; S.promo = { from, to };
 }
@@ -531,8 +531,8 @@ function engine() {
     const src = 'importScripts("https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.asm.js");';
     try { worker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" }))); }
     catch (e) { rej(e); return; }
-    const t = setTimeout(() => rej(new Error("Stockfish took too long to load")), 90000);
-    worker.onerror = e => { clearTimeout(t); rej(new Error(e.message || "Stockfish failed to load")); };
+    const t = setTimeout(() => rej(new Error("The Stockfish pod took too long to land")), 90000);
+    worker.onerror = e => { clearTimeout(t); rej(new Error(e.message || "The Stockfish pod failed to land")); };
     worker.onmessage = e => {
       const line = String(e.data);
       if (line.startsWith("uciok")) { clearTimeout(t); worker.onmessage = onLine; res(); }
@@ -588,28 +588,28 @@ async function analyse() {
   $("lines").innerHTML = ""; $("besteval").textContent = "";
   const side = S.turn === "w" ? "White" : "Black";
   if (probs.length) {
-    $("who").textContent = "Can't analyse this position"; $("bestmv").textContent = "–";
-    status(`It isn't legal: ${esc(probs.join(", "))}. Tap <b>Set up position</b> or fix whose turn it is.`, true);
+    $("who").textContent = "Paradox detected"; $("bestmv").textContent = "–";
+    status(`This position breaks Earth rules: ${esc(probs.join(", "))}. Tap <b>Rearrange matter</b> or fix whose turn it is.`, true);
     return;
   }
   const g = new Chess(); g.load(fen());
   if (g.game_over()) { $("who").textContent = side + " to move"; $("bestmv").textContent = g.in_checkmate() ? "Checkmate" : "Draw"; status(""); return; }
-  $("who").textContent = side + " to move · thinking…"; $("bestmv").textContent = "…";
-  status(`<span class="spin"></span>${worker ? "Thinking…" : "Loading Stockfish (about 1 MB, first time only)…"}`);
+  $("who").textContent = side + " to move · oracle computing…"; $("bestmv").textContent = "…";
+  status(`<span class="spin"></span>${worker ? "Crunching…" : "Landing the Stockfish pod (about 1 MB, first time only)…"}`);
   try {
-    const f = fen(), lines = await search(f, +$("think").value, 3, d => { if (id === runId) status(`<span class="spin"></span>Thinking… depth ${d}`); }, id);
+    const f = fen(), lines = await search(f, +$("think").value, 3, d => { if (id === runId) status(`<span class="spin"></span>Crunching… depth ${d}`); }, id);
     if (id !== runId || !lines) return;
-    if (!lines.length) { status("Stockfish found no move.", true); return; }
+    if (!lines.length) { status("Stockfish found no move. Suspicious.", true); return; }
     const L = lines.map(l => ({ ...l, ...sanLine(f, l.pv, 10), score: scoreText(l, S.turn) }));
-    $("who").textContent = side + " to move · best move";
+    $("who").textContent = side + " to move · the oracle's pick";
     $("bestmv").textContent = L[0].first; $("besteval").textContent = L[0].score;
     $("lines").innerHTML = L.map((l, i) => `<li><b>${i + 1}. ${esc(l.first)}</b><span class="e">${esc(l.score)}</span><span class="l">${esc(l.text)}</span></li>`).join("");
     const u = lines[0].pv[0], sqi = s => (s.charCodeAt(0) - 97) + (+s[1] - 1) * 8;
     S.best = [sqi(u.slice(0, 2)), sqi(u.slice(2, 4))]; S.bestUci = u; drawBoard();
-    status(`Best for ${side}: <b style="color:var(--ink);font-size:18px">${esc(L[0].first)}</b> ${esc(L[0].score)} · depth ${lines[0].depth}`);
-    $("lines").insertAdjacentHTML("beforeend", '<li style="display:block;color:var(--mute);font-size:13px">Eval is from White\'s side: + means White is better.</li>');
+    status(`Oracle's pick for ${side}: <b style="color:var(--ink);font-size:18px">${esc(L[0].first)}</b> ${esc(L[0].score)} · depth ${lines[0].depth}`);
+    $("lines").insertAdjacentHTML("beforeend", '<li style="display:block;color:var(--mute);font-size:13px">Eval is from White\'s side: + favours White, − favours Black. #N means mate in N.</li>');
   } catch (e) {
-    if (id === runId) status("Couldn't start Stockfish: " + esc(e.message) + ". Check your connection and try again.", true);
+    if (id === runId) status("Couldn't land Stockfish: " + esc(e.message) + ". Check your connection to the Earth internet and try again.", true);
   }
 }
 
@@ -623,24 +623,24 @@ function loadImage(file) {
       const cx = cv.getContext("2d", { willReadFrequently: true }); cx.drawImage(im, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(url); res(cx.getImageData(0, 0, cv.width, cv.height));
     };
-    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't an image I can open.")); };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't an image my sensors can open.")); };
     im.src = url;
   });
 }
 const tick = () => new Promise(r => setTimeout(r, 30));
 async function readShot(img) {
-  status('<span class="spin"></span>Reading the board…'); await tick();
+  status('<span class="spin"></span>Scanning the board…'); await tick();
   const box = findBoard(img), res = readBoard(img, box, templates()), flipped = looksFlipped(res.rows);
   setFromRows(res.rows, flipped); S.turn = flipped ? "b" : "w"; S.has = true; S.editing = false; setEditing(false); resetGame(); renderMoves();
   const low = [];
   res.conf.forEach((row, r) => row.forEach((cf, c) => { if (cf < 0.15) low.push("abcdefgh"[flipped ? 7 - c : c] + (flipped ? r + 1 : 8 - r)); }));
   drawBoard();
-  if (low.length) status("Not sure about " + esc(low.join(", ")) + ". Check those squares.");
+  if (low.length) status("My scanner is unsure about " + esc(low.join(", ")) + ". Check those squares.");
   return low;
 }
 async function onFile(file) {
   if (!file || !file.type.startsWith("image/")) return;
-  try { const img = await loadImage(file); const low = await readShot(img); await analyse(); if (low.length && !$("status").classList.contains("err")) status($("status").innerHTML + "<br>Not sure about " + esc(low.join(", ")) + ": check those squares."); }
+  try { const img = await loadImage(file); const low = await readShot(img); await analyse(); if (low.length && !$("status").classList.contains("err")) status($("status").innerHTML + "<br>My scanner is unsure about " + esc(low.join(", ")) + ": check those squares."); }
   catch (e) { status(esc(e.message), true); }
 }
 $("pick").onclick = () => $("file").click();
@@ -662,11 +662,11 @@ $("fen").onchange = () => { try { const v = $("fen").value.trim(); loadFen(v); s
 $("undo").onclick = () => { if (S.g && S.g.history().length) goTo(S.g.history().length - 1); };
 $("redo").onclick = () => { if (S.g && S.redo.length) goTo(S.g.history().length + 1); };
 $("moves").onclick = e => { const b = e.target.closest("button"); if (b) goTo(+b.dataset.k); };
-$("playbest").onclick = () => { const u = S.bestUci; if (u) doMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); else status("No best move yet. Tap Analyse.", true); };
+$("playbest").onclick = () => { const u = S.bestUci; if (u) doMove({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); else status("No prophecy yet. Tap Probe.", true); };
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 // keep the current orientation; never re-read START through the flipped mapping
 $("newgame").onclick = () => { setEditing(false); resetGame(START_FEN); afterChange(); };
-$("copy").onclick = async () => { try { await navigator.clipboard.writeText(fen()); status("FEN copied."); } catch { $("fen").select(); status("Select the FEN above and copy it."); } };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(fen()); status("FEN copied. Transmit it wherever you like."); } catch { $("fen").select(); status("This browser keeps my tentacles off the clipboard. Select the FEN above and copy it."); } };
 
 // square editor
 const PAL = ["P","N","B","R","Q","K","x","p","n","b","r","q","k","."];
@@ -675,11 +675,11 @@ $("palette").innerHTML = PAL.filter(p => p !== "x").map(p => `<button data-p="${
             : `<svg viewBox="0 0 45 45"><use href="#${p === p.toUpperCase() ? "white" : "black"}-${NAMES[p.toLowerCase()]}"/></svg>`}</button>`).join("");
 function setEditing(on) {
   S.editing = on; $("palette").classList.toggle("show", on); $("edit").classList.toggle("on", on);
-  $("edit").textContent = on ? "Done setting up" : "Set up position";
+  $("edit").textContent = on ? "Matter arranged" : "Rearrange matter";
   for (const b of $("palette").children) b.classList.toggle("on", b.dataset.p === S.brush);
 }
 $("edit").onclick = () => { const on = !S.editing; setEditing(on);
-  if (on) { ++runId; S.g = null; S.sel = null; S.best = null; drawBoard(); renderMoves(); status("Pick a piece below, then tap squares. Tap the same piece again to clear it."); }
+  if (on) { ++runId; S.g = null; S.sel = null; S.best = null; drawBoard(); renderMoves(); status("Pick a piece below, then tap squares to place it. Tap a square holding that same piece to vaporize it."); }
   else { resetGame(); afterChange(); } };
 $("palette").onclick = e => { const b = e.target.closest("button"); if (b) { S.brush = b.dataset.p; setEditing(true); } };
 // board input: tap a piece then a square, or drag it (pointer events cover mouse and touch)
@@ -699,7 +699,7 @@ $("board").addEventListener("pointerdown", e => {
   const i = sqAt(...svgPt(e)); if (i < 0) return;
   e.preventDefault();
   if (S.editing) { S.sq[i] = S.sq[i] === S.brush ? "." : S.brush; drawBoard(); return; }
-  if (!S.g) { status("This position isn't legal yet. Tap Set up position to fix it.", true); return; }
+  if (!S.g) { status("This position breaks Earth rules. Tap Rearrange matter to fix it.", true); return; }
   if (S.promo) { S.promo = null; $("promo").hidden = true; }
   if (S.sel !== null && S.sel !== i && tryMove(S.sel, i)) return;
   const p = S.g.get(sqName(i));
@@ -710,7 +710,7 @@ $("board").addEventListener("pointerdown", e => {
   } else {
     S.sel = null; drawBoard();
     if (p) { const t = S.g.turn() === "w" ? "White" : "Black";
-      status(`It's ${t}'s turn. Enter ${t}'s move first, or switch to ${t === "White" ? "Black" : "White"} to move below.`, true); }
+      status(`Not so fast: it's ${t}'s turn. Enter ${t}'s move first, or switch to ${t === "White" ? "Black" : "White"} to move below.`, true); }
   }
 });
 $("board").addEventListener("pointermove", e => {
@@ -737,13 +737,13 @@ $("board").addEventListener("pointercancel", e => endDrag(e, true));
 function calState() {
   const on = !!userT;
   $("calstate").className = "msg " + (on ? "ok" : "warn");
-  $("calstate").textContent = on ? "Calibrated: using your saved pieces." : "Using the built-in lichess-style pieces.";
+  $("calstate").textContent = on ? "Calibrated: scanning with your saved piece samples." : "Scanning with built-in lichess-style piece samples.";
   $("calreset").hidden = !on;
 }
 $("calpick").onclick = () => $("calfile").click();
 $("calfile").onchange = async e => {
   const file = e.target.files[0]; e.target.value = ""; if (!file) return;
-  $("calmsg").innerHTML = '<div class="msg"><span class="spin"></span>Learning your pieces…</div>'; await tick();
+  $("calmsg").innerHTML = '<div class="msg"><span class="spin"></span>Studying your pieces…</div>'; await tick();
   try {
     const img = await loadImage(file), box = findBoard(img); let T = null;
     for (const fl of [false, true]) {
@@ -751,18 +751,18 @@ $("calfile").onchange = async e => {
         const want = fl ? START.slice().reverse().map(r => [...r].reverse().join("")) : START;
         if (rows.join() === want.join()) { T = t; break; } } catch {}
     }
-    if (!T) throw new Error("I couldn't read that as the starting position. Use a clean screenshot with no arrows or highlights.");
+    if (!T) throw new Error("My scanner couldn't read that as the starting position. Use a clean screenshot with no arrows or highlights.");
     userT = T; const saved = store.set("cr-templates", packT(T)); calState();
-    $("calmsg").innerHTML = `<div class="msg ok">Calibrated.${saved ? " Saved in this browser." : " (This browser won't let me save it, so it lasts until you close the page.)"}</div>`;
+    $("calmsg").innerHTML = `<div class="msg ok">Calibrated. ${saved ? "Sample stored in this browser." : "This browser won't let me store it, so it lasts until you close the page."}</div>`;
   } catch (err) { $("calmsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
 };
 $("calreset").onclick = () => { userT = null; store.del("cr-templates"); calState(); $("calmsg").innerHTML = ""; };
 
 // start: show a dimmed starting position
 setFromRows(START, false); calState(); setEditing(false); resetGame(); drawBoard(); renderMoves();
-status("Tap a piece, then where it goes. Stockfish answers for whoever's turn it is.");
+status("Greetings. Tap a piece, then where it goes. The oracle answers for whoever's turn it is.");
 if ($("auto").checked) setTimeout(analyse, 400);
-if (!defaultT) status("Built-in pieces missing: calibrate first.", true);
+if (!defaultT) status("Built-in piece samples missing: calibrate first.", true);
 window.__cr = { findBoard, readBoard, buildTemplates, packT, looksFlipped, loadImage, fen: () => fen(), S, readShot, analyse, doMove, goTo };
 }
 </script>
